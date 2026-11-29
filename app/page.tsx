@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Zap, ShieldCheck, Wand2 } from "lucide-react";
 import Explorer from "@/components/Explorer";
+import PricingSection from "@/components/PricingSection";
 import { TOOLS, CATEGORIES } from "@/lib/tools";
 import { categoryIcon } from "@/lib/icons";
 
@@ -96,6 +97,8 @@ export default function HomePage() {
           </div>
         </section>
       )}
+
+      <PricingSection />
 
       <div className="mt-12">
         <Explorer />

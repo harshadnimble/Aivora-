@@ -3,7 +3,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, Menu, X, Sparkles, ArrowUpRight, Gamepad2 } from "lucide-react";
+import {
+  LayoutGrid,
+  Menu,
+  X,
+  Sparkles,
+  ArrowUpRight,
+  Gamepad2,
+  BadgeDollarSign,
+} from "lucide-react";
 import { CATEGORIES } from "@/lib/tools";
 import { categoryIcon } from "@/lib/icons";
 import SearchBox from "@/components/SearchBox";
@@ -165,6 +173,13 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <div className="hidden max-w-md flex-1 sm:block">
               <SearchBox />
             </div>
+            <Link
+              href="/#pricing"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-white px-3 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-black/[0.03]"
+            >
+              <BadgeDollarSign className="h-4 w-4 text-[var(--accent)]" />
+              Pricing
+            </Link>
             <ApiKeyManager />
           </div>
         </header>
