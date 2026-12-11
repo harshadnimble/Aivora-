@@ -76,14 +76,14 @@ export default function CategoryPage({ params }: { params: { slug: string } }) {
       </Link>
 
       {/* header */}
-      <div className="mb-8 flex items-start gap-4">
+      <div className="mb-8 flex items-start gap-3.5 sm:gap-4">
         <span
-          className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl ${cat.soft} ${cat.accent} ring-1 ${cat.ring}`}
+          className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl sm:h-14 sm:w-14 ${cat.soft} ${cat.accent} ring-1 ${cat.ring}`}
         >
-          <Icon className="h-7 w-7" strokeWidth={1.6} />
+          <Icon className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={1.6} />
         </span>
-        <div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight">
+        <div className="min-w-0">
+          <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
             {cat.name}
           </h1>
           <p className="mt-1 max-w-2xl text-[var(--muted)]">{cat.blurb}</p>

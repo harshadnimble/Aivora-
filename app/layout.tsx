@@ -3,6 +3,7 @@ import { Hanken_Grotesk, Fraunces } from "next/font/google";
 import "./globals.css";
 import Shell from "@/components/Shell";
 import JsonLd from "@/components/JsonLd";
+import { resolveAiProvider } from "@/lib/aiProvider";
 import { SITE } from "@/lib/site";
 import { TOOLS } from "@/lib/tools";
 
@@ -65,6 +66,7 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const provider = resolveAiProvider();
   const websiteLd = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -96,7 +98,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <JsonLd data={websiteLd} />
         <JsonLd data={appLd} />
-        <Shell>{children}</Shell>
+        <Shell
+          showApiKeyButton={!provider.isFreeConfigured}
+          providerLabel={
+            provider.isLocalOllama ? "Local AI · Ollama" : "Free · No key needed"
+          }
+        >
+          {children}
+        </Shell>
       </body>
     </html>
   );

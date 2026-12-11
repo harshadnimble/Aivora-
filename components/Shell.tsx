@@ -10,7 +10,7 @@ import {
   Sparkles,
   ArrowUpRight,
   Gamepad2,
-  BadgeDollarSign,
+  CreditCard,
 } from "lucide-react";
 import { CATEGORIES } from "@/lib/tools";
 import { categoryIcon } from "@/lib/icons";
@@ -38,6 +38,7 @@ function Brand() {
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const homeActive = pathname === "/";
+  const pricingActive = pathname === "/pricing";
 
   return (
     <nav className="flex flex-col gap-0.5">
@@ -52,6 +53,19 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
       >
         <LayoutGrid className="h-[18px] w-[18px]" strokeWidth={1.75} />
         All tools
+      </Link>
+
+      <Link
+        href="/pricing"
+        onClick={onNavigate}
+        className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+          pricingActive
+            ? "bg-[var(--ink)] text-[#fdfcfa]"
+            : "text-[var(--muted)] hover:bg-black/[0.04] hover:text-[var(--ink)]"
+        }`}
+      >
+        <CreditCard className="h-[18px] w-[18px]" strokeWidth={1.75} />
+        Pricing
       </Link>
 
       <a
@@ -100,7 +114,15 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export default function Shell({ children }: { children: React.ReactNode }) {
+export default function Shell({
+  children,
+  showApiKeyButton = false,
+  providerLabel = "Local AI · Ollama",
+}: {
+  children: React.ReactNode;
+  showApiKeyButton?: boolean;
+  providerLabel?: string;
+}) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -113,22 +135,36 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <div className="mt-7 flex-1 overflow-y-auto pr-1">
           <NavLinks />
         </div>
-        <a
-          href="https://console.groq.com/keys"
-          target="_blank"
-          rel="noreferrer"
-          className="card mt-4 flex items-center justify-between gap-2 px-3.5 py-3 text-sm"
-        >
-          <span>
-            <span className="block font-medium text-[var(--ink)]">
-              Free to run
+        {showApiKeyButton ? (
+          <a
+            href="https://console.groq.com/keys"
+            target="_blank"
+            rel="noreferrer"
+            className="card mt-4 flex items-center justify-between gap-2 px-3.5 py-3 text-sm"
+          >
+            <span>
+              <span className="block font-medium text-[var(--ink)]">
+                Free to run
+              </span>
+              <span className="text-xs text-[var(--muted)]">
+                Powered by Groq
+              </span>
             </span>
-            <span className="text-xs text-[var(--muted)]">
-              Powered by Groq
+            <ArrowUpRight className="h-4 w-4 text-[var(--faint)]" />
+          </a>
+        ) : (
+          <div className="card mt-4 flex items-center justify-between gap-2 px-3.5 py-3 text-sm">
+            <span>
+              <span className="block font-medium text-[var(--ink)]">
+                Free &amp; unlimited
+              </span>
+              <span className="text-xs text-[var(--muted)]">
+                {providerLabel}
+              </span>
             </span>
-          </span>
-          <ArrowUpRight className="h-4 w-4 text-[var(--faint)]" />
-        </a>
+            <Sparkles className="h-4 w-4 text-[var(--accent)]" />
+          </div>
+        )}
       </aside>
 
       {/* mobile drawer */}
@@ -138,17 +174,18 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             className="absolute inset-0 bg-[var(--ink)]/30 backdrop-blur-sm animate-fade-in"
             onClick={() => setOpen(false)}
           />
-          <aside className="absolute left-0 top-0 h-full w-[280px] border-r border-[var(--border)] bg-[var(--paper)] px-4 py-5 animate-fade-in">
+          <aside className="absolute left-0 top-0 flex h-full w-[min(280px,85vw)] flex-col overflow-hidden border-r border-[var(--border)] bg-[var(--paper)] px-4 py-5 animate-fade-in">
             <div className="flex items-center justify-between px-2">
               <Brand />
               <button
                 onClick={() => setOpen(false)}
+                aria-label="Close menu"
                 className="grid h-9 w-9 place-items-center rounded-lg text-[var(--muted)] hover:bg-black/5"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="mt-6">
+            <div className="mt-6 flex-1 overflow-y-auto pr-1">
               <NavLinks onNavigate={() => setOpen(false)} />
             </div>
           </aside>
@@ -157,7 +194,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
       {/* main column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-[var(--border)] bg-[var(--paper)]/85 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-2.5 border-b border-[var(--border)] bg-[var(--paper)]/85 px-3 backdrop-blur-md sm:gap-3 sm:px-6">
           <button
             onClick={() => setOpen(true)}
             className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--muted)] hover:bg-black/5 lg:hidden"
@@ -165,26 +202,26 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           >
             <Menu className="h-5 w-5" />
           </button>
-          <div className="lg:hidden">
+          <div className="min-w-0 lg:hidden">
             <Brand />
           </div>
 
-          <div className="ml-auto flex flex-1 items-center justify-end gap-3">
+          <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2 sm:gap-3">
             <div className="hidden max-w-md flex-1 sm:block">
               <SearchBox />
             </div>
             <Link
-              href="/#pricing"
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-white px-3 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-black/[0.03]"
+              href="/pricing"
+              className="btn-ink inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold sm:px-3.5 sm:py-2 sm:text-sm"
             >
-              <BadgeDollarSign className="h-4 w-4 text-[var(--accent)]" />
-              Pricing
+              <CreditCard className="h-4 w-4" strokeWidth={1.75} />
+              <span>Subscribe</span>
             </Link>
-            <ApiKeyManager />
+            {showApiKeyButton && <ApiKeyManager />}
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1180px] flex-1 px-4 py-7 sm:px-6 lg:px-10 lg:py-10">
+        <main className="mx-auto w-full max-w-[1220px] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
           {/* mobile search */}
           <div className="mb-6 sm:hidden">
             <SearchBox />

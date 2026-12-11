@@ -1,43 +1,53 @@
 import Link from "next/link";
 import { ArrowRight, Zap, ShieldCheck, Wand2 } from "lucide-react";
 import Explorer from "@/components/Explorer";
-import PricingSection from "@/components/PricingSection";
+import Pricing from "@/components/ui/pricing-7";
+import { resolveAiProvider } from "@/lib/aiProvider";
 import { TOOLS, CATEGORIES } from "@/lib/tools";
 import { categoryIcon } from "@/lib/icons";
 
 export default function HomePage() {
   const featured = TOOLS.filter((t) => t.isNew).slice(0, 6);
+  const provider = resolveAiProvider();
 
   return (
     <div className="animate-fade-up">
       {/* welcome / hero */}
-      <section className="card relative overflow-hidden p-7 sm:p-10">
+      <section className="card relative overflow-hidden p-5 sm:p-10">
         <div
           aria-hidden
           className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[var(--accent)]/[0.07] blur-3xl"
         />
         <p className="eyebrow mb-3">AI workspace</p>
-        <h1 className="font-display max-w-2xl text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">
+        <h1 className="font-display max-w-2xl text-3xl font-semibold leading-[1.08] tracking-tight sm:text-5xl sm:leading-[1.05]">
           What will you make today?
         </h1>
-        <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-[var(--muted)]">
+        <p className="mt-4 max-w-xl text-sm leading-relaxed text-[var(--muted)] sm:text-[15px]">
           {TOOLS.length} focused AI tools for writing, code, design, marketing and
-          business — each one a clean single-purpose workspace. Bring your free
-          key and start in seconds.
+          business — each one a clean single-purpose workspace.{" "}
+          {provider.isFreeConfigured
+            ? "Runs completely free with no API key required, or connect Presenton for editable slide decks."
+            : "Bring your own AI key for most tools, or connect Presenton for editable slide decks."}
         </p>
 
-        <div className="mt-6 flex flex-wrap items-center gap-3">
+        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
           <Link
             href="#tools"
-            className="btn-ink inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold"
+            className="btn-ink inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold"
           >
             Browse all tools <ArrowRight className="h-4 w-4" />
           </Link>
           <Link
             href="/tools/ai-email-writer"
-            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-white px-5 py-2.5 text-sm font-semibold text-[var(--ink)] transition-colors hover:bg-black/[0.03]"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-white px-5 py-2.5 text-sm font-semibold text-[var(--ink)] transition-colors hover:bg-black/[0.03]"
           >
             Try the email writer
+          </Link>
+          <Link
+            href="#pricing"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--accent)]/25 bg-[var(--accent)]/10 px-5 py-2.5 text-sm font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent)]/15"
+          >
+            Subscribe
           </Link>
         </div>
 
@@ -48,11 +58,17 @@ export default function HomePage() {
           </span>
           <span className="inline-flex items-center gap-2">
             <Zap className="h-4 w-4 text-[var(--accent)]" strokeWidth={1.75} />
-            Streams instantly on Groq
+            {provider.isLocalOllama
+              ? "Free local AI · No API key"
+              : provider.isFreeConfigured
+                ? "Free to run · No key needed"
+                : "Streams instantly on Groq"}
           </span>
           <span className="inline-flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-[var(--accent)]" strokeWidth={1.75} />
-            Your key stays in your browser
+            {provider.isLocalOllama
+              ? "Runs locally & privately"
+              : "Your key stays in your browser"}
           </span>
         </div>
       </section>
@@ -98,10 +114,12 @@ export default function HomePage() {
         </section>
       )}
 
-      <PricingSection />
-
       <div className="mt-12">
         <Explorer />
+      </div>
+
+      <div id="pricing" className="mt-16 border-t border-[var(--border)] pt-14">
+        <Pricing />
       </div>
     </div>
   );

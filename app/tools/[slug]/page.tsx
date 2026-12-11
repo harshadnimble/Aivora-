@@ -11,6 +11,8 @@ import VideoCaptionToolRunner from "@/components/VideoCaptionToolRunner";
 import UpscaleToolRunner from "@/components/UpscaleToolRunner";
 import BackgroundRemovalToolRunner from "@/components/BackgroundRemovalToolRunner";
 import FontPairingToolRunner from "@/components/FontPairingToolRunner";
+import PresentationRunner from "@/components/PresentationRunner";
+import TailwindShadeGeneratorRunner from "@/components/tools/tailwind-shade-generator/TailwindShadeGeneratorRunner";
 import JsonLd from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
 
@@ -90,7 +92,7 @@ export default function ToolPage({ params }: { params: { slug: string } }) {
       <JsonLd data={breadcrumbLd} />
       <JsonLd data={appLd} />
       {/* breadcrumb */}
-      <div className="mb-6 flex items-center gap-1.5 text-sm text-[var(--faint)]">
+      <div className="mb-6 flex flex-wrap items-center gap-1.5 text-sm text-[var(--faint)]">
         <Link href="/" className="hover:text-[var(--ink)]">
           Home
         </Link>
@@ -106,15 +108,15 @@ export default function ToolPage({ params }: { params: { slug: string } }) {
       </div>
 
       {/* header */}
-      <div className="mb-7 flex items-start gap-4">
+      <div className="mb-7 flex items-start gap-3.5 sm:gap-4">
         <span
-          className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl ${cat.soft} ${cat.accent} ring-1 ${cat.ring}`}
+          className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl sm:h-14 sm:w-14 ${cat.soft} ${cat.accent} ring-1 ${cat.ring}`}
         >
-          <Icon className="h-7 w-7" strokeWidth={1.6} />
+          <Icon className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={1.6} />
         </span>
-        <div>
-          <div className="mb-1 flex items-center gap-2.5">
-            <h1 className="font-display text-3xl font-semibold tracking-tight">
+        <div className="min-w-0">
+          <div className="mb-1 flex flex-wrap items-center gap-2.5">
+            <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
               {tool.name}
             </h1>
             {tool.isNew && (
@@ -137,7 +139,11 @@ export default function ToolPage({ params }: { params: { slug: string } }) {
         </div>
       </div>
 
-      {tool.isFontPairingTool ? (
+      {tool.slug === "ai-presentation-generator" ? (
+        <PresentationRunner />
+      ) : tool.slug === "tailwind-shade-generator" ? (
+        <TailwindShadeGeneratorRunner />
+      ) : tool.isFontPairingTool ? (
         <FontPairingToolRunner />
       ) : tool.isBackgroundRemovalTool ? (
         <BackgroundRemovalToolRunner />

@@ -597,6 +597,17 @@ export const TOOLS: Tool[] = [
 
   // ===================== DESIGN =====================
   {
+    slug: "tailwind-shade-generator",
+    category: "design",
+    name: "Tailwind Shade Generator",
+    blurb:
+      "Generate 50–950 Tailwind colour scales with curve editing, WCAG contrast & exports.",
+    isNew: true,
+    fields: [],
+    instruction: "Generate a Tailwind CSS colour scale.",
+    system: "",
+  },
+  {
     slug: "ai-image-generator",
     category: "design",
     name: "AI Image Generator",
@@ -1073,6 +1084,16 @@ export const TOOLS: Tool[] = [
   },
 
   // ===================== BUSINESS TOOLS =====================
+  {
+    slug: "ai-presentation-generator",
+    category: "business-tools",
+    name: "AI Presentation Generator",
+    blurb: "Turn a topic or brief into an editable PowerPoint or PDF deck.",
+    isNew: true,
+    fields: [],
+    instruction: "Generate a presentation.",
+    system: "",
+  },
   {
     slug: "pitch-deck-generator",
     category: "business-tools",
