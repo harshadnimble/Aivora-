@@ -28,7 +28,7 @@ Get an API key at https://platform.claude.com.
 
 ### Background Remover
 
-The Background Remover uses the CPU models featured by [tecnomanu/remove-background-local](https://github.com/tecnomanu/remove-background-local), through its `rembg` inference backend. `requirements.txt` installs the Python dependency and `.python-version` selects Python 3.12. It needs no paid inference API key. The first request for a model downloads its weights and may take longer; weights are cached in the function's temporary directory while that instance stays warm. Requests are limited to 4 MB to fit the serverless function payload limit. Vercel's function usage and duration limits still apply.
+The Background Remover runs [onnx-community/BiRefNet_lite-ONNX](https://huggingface.co/onnx-community/BiRefNet_lite-ONNX) directly in the visitor's browser using `@huggingface/transformers` (WebGPU with automatic WASM fallback). Images stay on the user's device, no server API key is required, and the model weights are cached in the browser after the first download.
 
 ### Model
 

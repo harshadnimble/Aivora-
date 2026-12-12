@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -11,9 +11,16 @@ import {
   ArrowUpRight,
   Gamepad2,
   CreditCard,
+  LogIn,
+  UserCheck,
 } from "lucide-react";
 import { CATEGORIES } from "@/lib/tools";
 import { categoryIcon } from "@/lib/icons";
+import {
+  AUTH_EVENT,
+  getUserSession,
+  type UserSession,
+} from "@/lib/auth";
 import SearchBox from "@/components/SearchBox";
 import ApiKeyManager from "@/components/ApiKeyManager";
 
@@ -39,6 +46,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const homeActive = pathname === "/";
   const pricingActive = pathname === "/pricing";
+  const loginActive = pathname === "/login";
 
   return (
     <nav className="flex flex-col gap-0.5">
@@ -66,6 +74,19 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
       >
         <CreditCard className="h-[18px] w-[18px]" strokeWidth={1.75} />
         Pricing
+      </Link>
+
+      <Link
+        href="/login"
+        onClick={onNavigate}
+        className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+          loginActive
+            ? "bg-[var(--ink)] text-[#fdfcfa]"
+            : "text-[var(--muted)] hover:bg-black/[0.04] hover:text-[var(--ink)]"
+        }`}
+      >
+        <LogIn className="h-[18px] w-[18px]" strokeWidth={1.75} />
+        Sign in
       </Link>
 
       <a
@@ -124,6 +145,18 @@ export default function Shell({
   providerLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [userSession, setUserSessionState] = useState<UserSession | null>(null);
+
+  useEffect(() => {
+    const sync = () => setUserSessionState(getUserSession());
+    sync();
+    window.addEventListener(AUTH_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(AUTH_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
 
   return (
     <div className="flex min-h-screen">
@@ -210,6 +243,29 @@ export default function Shell({
             <div className="hidden max-w-md flex-1 sm:block">
               <SearchBox />
             </div>
+            <Link
+              href="/login"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--ink)] transition-colors hover:bg-black/[0.03] sm:px-3.5 sm:py-2 sm:text-sm"
+              title={
+                userSession
+                  ? `Signed in as ${userSession.email} (click to switch user)`
+                  : "Sign in"
+              }
+            >
+              {userSession ? (
+                <>
+                  <UserCheck className="h-4 w-4 text-emerald-600" strokeWidth={1.75} />
+                  <span className="hidden max-w-[110px] truncate sm:inline">
+                    {userSession.email.split("@")[0]}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <LogIn className="h-4 w-4 text-[var(--muted)]" strokeWidth={1.75} />
+                  <span>Sign in</span>
+                </>
+              )}
+            </Link>
             <Link
               href="/pricing"
               className="btn-ink inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold sm:px-3.5 sm:py-2 sm:text-sm"
