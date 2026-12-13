@@ -1,6 +1,6 @@
 export interface UserSession {
   email: string;
-  provider: "email" | "google" | "facebook" | "apple";
+  provider: "email-otp" | "email" | "google" | "facebook" | "apple";
   signedInAt: string;
 }
 
@@ -16,7 +16,7 @@ export function getUserSession(): UserSession | null {
     if (typeof parsed.email === "string" && parsed.email.trim()) {
       return {
         email: parsed.email,
-        provider: parsed.provider ?? "email",
+        provider: parsed.provider ?? "email-otp",
         signedInAt: parsed.signedInAt ?? "",
       };
     }
@@ -34,4 +34,34 @@ export function setUserSession(session: UserSession | null) {
     window.localStorage.removeItem(USER_STORAGE);
   }
   window.dispatchEvent(new Event(AUTH_EVENT));
+}
+
+export async function syncServerSession(): Promise<UserSession | null> {
+  try {
+    const res = await fetch("/api/auth/session", { cache: "no-store" });
+    if (!res.ok) return getUserSession();
+    const data = (await res.json()) as {
+      user?: { email: string; signedInAt: string } | null;
+    };
+    const next: UserSession | null = data.user
+      ? {
+          email: data.user.email,
+          provider: "email-otp",
+          signedInAt: data.user.signedInAt,
+        }
+      : null;
+    setUserSession(next);
+    return next;
+  } catch {
+    return getUserSession();
+  }
+}
+
+export async function signOutSession(): Promise<void> {
+  try {
+    await fetch("/api/auth/session", { method: "DELETE" });
+  } catch {
+    // Clear local state regardless
+  }
+  setUserSession(null);
 }

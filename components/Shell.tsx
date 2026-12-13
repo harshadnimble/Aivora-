@@ -19,6 +19,7 @@ import { categoryIcon } from "@/lib/icons";
 import {
   AUTH_EVENT,
   getUserSession,
+  syncServerSession,
   type UserSession,
 } from "@/lib/auth";
 import SearchBox from "@/components/SearchBox";
@@ -144,12 +145,14 @@ export default function Shell({
   showApiKeyButton?: boolean;
   providerLabel?: string;
 }) {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [userSession, setUserSessionState] = useState<UserSession | null>(null);
 
   useEffect(() => {
     const sync = () => setUserSessionState(getUserSession());
     sync();
+    void syncServerSession();
     window.addEventListener(AUTH_EVENT, sync);
     window.addEventListener("storage", sync);
     return () => {
@@ -157,6 +160,14 @@ export default function Shell({
       window.removeEventListener("storage", sync);
     };
   }, []);
+
+  if (pathname === "/login") {
+    return (
+      <main className="mx-auto flex min-h-screen w-full max-w-[1220px] items-center justify-center px-4 py-8">
+        {children}
+      </main>
+    );
+  }
 
   return (
     <div className="flex min-h-screen">
