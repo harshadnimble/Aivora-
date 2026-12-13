@@ -12,6 +12,13 @@ import { recordSuccessfulLogin } from "@/lib/supabaseServer";
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
+  if (process.env.NODE_ENV !== "development") {
+    return NextResponse.json(
+      { error: "Email sign-in is unavailable until an email verification provider is configured." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   // Never allow bypassing OTP once an email provider is configured.
   if (isEmailDeliveryConfigured()) {
     return NextResponse.json(
@@ -44,6 +51,7 @@ export async function POST(req: Request) {
       email,
       context,
       false,
+      { authProvider: "email-otp", loginMethod: "Email" },
     );
 
     const { token, session } = await signSessionToken({
@@ -72,7 +80,7 @@ export async function POST(req: Request) {
     res.cookies.set(SESSION_COOKIE, token, {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: false,
       path: "/",
       maxAge: Math.floor(SESSION_TTL_MS / 1000),
     });

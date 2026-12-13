@@ -121,10 +121,12 @@ export async function sendOtpVerificationEmail(
 
 export interface AdminLoginAlertPayload {
   userEmail: string;
+  userName: string;
   userId: string;
   loginAtIso: string;
   accountCreatedAtIso: string;
   loginType: "New User" | "Returning User";
+  loginMethod: "Google" | "Email OTP" | "Email";
   deviceType: string;
   browser: string;
   os: string;
@@ -153,12 +155,14 @@ export async function sendAdminLoginNotification(
   const accountCreated = new Date(payload.accountCreatedAtIso).toUTCString();
 
   const rows: [string, string][] = [
+    ["User Name", payload.userName],
     ["User Email", payload.userEmail],
     ["User ID", payload.userId],
     ["Login Date", loginDate],
     ["Login Time", loginTime],
     ["Account Created", accountCreated],
     ["Login Type", payload.loginType],
+    ["Login Method", payload.loginMethod],
     ["Device Type", payload.deviceType],
     ["Browser", payload.browser],
     ["Operating System", payload.os],

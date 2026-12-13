@@ -32,8 +32,14 @@ export async function POST(req: Request) {
     );
   }
 
-  // When no email provider API key is configured, signal client to use free local sign-in.
+  // Free email sign-in is a development-only fallback; never use it to authenticate production identities.
   if (!isEmailDeliveryConfigured()) {
+    if (process.env.NODE_ENV !== "development") {
+      return NextResponse.json(
+        { error: "Email verification is not configured. Please use Google sign-in or contact the site administrator." },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      );
+    }
     return NextResponse.json(
       {
         ok: false,

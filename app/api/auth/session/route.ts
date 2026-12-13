@@ -1,24 +1,44 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { getServerSession } from "@/lib/adminAuth";
+import { localGetUserById } from "@/lib/localAuthDb";
+import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabaseServer";
 import {
   SESSION_COOKIE,
   SESSION_REFRESH_AGE_MS,
   SESSION_TTL_MS,
   signSessionToken,
-  verifySessionToken,
 } from "@/lib/sessionToken";
 
 export const runtime = "nodejs";
 
 export async function GET() {
-  const token = cookies().get(SESSION_COOKIE)?.value;
-  const session = await verifySessionToken(token);
+  const session = await getServerSession();
 
   if (!session) {
     return NextResponse.json(
       { user: null },
       { headers: { "Cache-Control": "no-store" } },
     );
+  }
+
+  let userProfile: {
+    full_name?: string | null;
+    avatar_url?: string | null;
+    auth_provider?: "google" | "email-otp";
+  } | null = null;
+  if (isSupabaseConfigured()) {
+    const { data } = await getSupabaseAdmin()
+      .from("users")
+      .select("full_name, avatar_url, auth_provider")
+      .eq("id", session.userId)
+      .maybeSingle<{
+        full_name: string | null;
+        avatar_url: string | null;
+        auth_provider: "google" | "email-otp";
+      }>();
+    userProfile = data;
+  } else {
+    userProfile = await localGetUserById(session.userId);
   }
 
   const res = NextResponse.json(
@@ -28,6 +48,9 @@ export async function GET() {
         email: session.email,
         role: session.role,
         signedInAt: session.signedInAt,
+        name: userProfile?.full_name ?? null,
+        avatarUrl: userProfile?.avatar_url ?? null,
+        provider: userProfile?.auth_provider ?? "email-otp",
       },
     },
     { headers: { "Cache-Control": "no-store" } },

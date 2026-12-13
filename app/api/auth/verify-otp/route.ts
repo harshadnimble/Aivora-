@@ -69,20 +69,24 @@ export async function POST(req: Request) {
     });
 
     if (isEmailDeliveryConfigured()) {
-      void sendAdminLoginNotification({
-        userEmail: user.email,
-        userId: user.id,
-        loginAtIso: event.login_at,
-        accountCreatedAtIso: user.created_at,
-        loginType,
-        deviceType: context.deviceType,
-        browser: context.browser,
-        os: context.os,
-        location: context.location,
-        eventId: event.id,
-      }).catch((err) => {
+      try {
+        await sendAdminLoginNotification({
+          userEmail: user.email,
+          userName: user.full_name ?? "Not provided",
+          userId: user.id,
+          loginAtIso: event.login_at,
+          accountCreatedAtIso: user.created_at,
+          loginType,
+          loginMethod: "Email OTP",
+          deviceType: context.deviceType,
+          browser: context.browser,
+          os: context.os,
+          location: context.location,
+          eventId: event.id,
+        });
+      } catch (err) {
         console.error("[CodePalette] Admin login notification failed:", err);
-      });
+      }
     }
 
     const res = NextResponse.json(

@@ -8,6 +8,9 @@ import { signOutSession } from "@/lib/auth";
 interface UserProfile {
   id: string;
   email: string;
+  full_name?: string | null;
+  avatar_url?: string | null;
+  auth_provider?: string;
   created_at: string;
   last_login_at: string | null;
   login_count: number;
@@ -18,6 +21,7 @@ interface LoginEvent {
   id: string;
   login_at: string;
   login_type: string;
+  login_method?: string;
   device_type: string;
   browser: string;
   os: string;
@@ -60,13 +64,20 @@ export default function AccountHistory() {
             <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent)]" />
             Verified account
           </p>
-          <h1 className="font-display text-2xl font-semibold">
-            {user?.email ?? (loading ? "Loading…" : "Account")}
-          </h1>
+          <div className="flex items-center gap-3">
+            {user?.avatar_url && <img src={user.avatar_url} alt="" referrerPolicy="no-referrer" className="h-11 w-11 rounded-full object-cover" />}
+            <div>
+              <h1 className="font-display text-2xl font-semibold">
+                {user?.full_name || user?.email || (loading ? "Loading…" : "Account")}
+              </h1>
+              {user?.full_name && <p className="text-sm text-[var(--muted)]">{user.email}</p>}
+            </div>
+          </div>
           {user && (
             <p className="mt-1 text-xs text-[var(--muted)]">
               Member since {new Date(user.created_at).toLocaleDateString()} ·{" "}
               {user.login_count} total logins
+              {user.auth_provider === "google" ? " · Google account" : ""}
             </p>
           )}
         </div>
@@ -118,7 +129,7 @@ export default function AccountHistory() {
                     </p>
                     <p className="text-xs text-[var(--muted)]">
                       {new Date(item.login_at).toLocaleString()} ·{" "}
-                      {item.location || "Unavailable"}
+                      {item.location || "Unavailable"} · {item.login_method || "Email OTP"}
                     </p>
                   </div>
                 </div>

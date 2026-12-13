@@ -6,6 +6,10 @@ import { isAdminEmail } from "@/lib/sessionToken";
 export interface DbUser {
   id: string;
   email: string;
+  full_name: string | null;
+  avatar_url: string | null;
+  google_id: string | null;
+  auth_provider: "google" | "email-otp";
   email_verified: boolean;
   created_at: string;
   last_login_at: string | null;
@@ -20,12 +24,21 @@ export interface DbLoginActivity {
   email: string;
   login_at: string;
   login_type: "new" | "returning";
+  login_method: "Google" | "Email OTP" | "Email";
   device_type: string;
   browser: string;
   os: string;
   ip_address: string | null;
   location: string | null;
   status: "success" | "failed";
+}
+
+export interface LoginProfile {
+  fullName?: string | null;
+  avatarUrl?: string | null;
+  googleId?: string | null;
+  authProvider?: "google" | "email-otp";
+  loginMethod?: "Google" | "Email OTP" | "Email";
 }
 
 function getSupabaseUrl(): string {
@@ -98,13 +111,14 @@ export async function recordSuccessfulLogin(
   email: string,
   context: ParsedRequestContext,
   emailVerified = true,
+  profile: LoginProfile = {},
 ): Promise<{
   user: DbUser;
   event: DbLoginActivity;
   loginType: "New User" | "Returning User";
 }> {
   if (!isSupabaseConfigured()) {
-    return localRecordSuccessfulLogin(email, context, emailVerified);
+    return localRecordSuccessfulLogin(email, context, emailVerified, profile);
   }
 
   const supabase = getSupabaseAdmin();
@@ -139,6 +153,10 @@ export async function recordSuccessfulLogin(
       .insert({
         id: authUserId,
         email: normalized,
+        full_name: profile.fullName ?? null,
+        avatar_url: profile.avatarUrl ?? null,
+        google_id: profile.googleId ?? null,
+        auth_provider: profile.authProvider ?? "email-otp",
         email_verified: true,
         created_at: nowIso,
         last_login_at: nowIso,
@@ -160,6 +178,10 @@ export async function recordSuccessfulLogin(
       .from("users")
       .update({
         email_verified: true,
+        ...(profile.fullName ? { full_name: profile.fullName } : {}),
+        ...(profile.avatarUrl ? { avatar_url: profile.avatarUrl } : {}),
+        ...(profile.googleId ? { google_id: profile.googleId } : {}),
+        ...(profile.authProvider ? { auth_provider: profile.authProvider } : {}),
         last_login_at: nowIso,
         login_count: (existing.login_count || 0) + 1,
         role: expectedRole,
@@ -184,6 +206,8 @@ export async function recordSuccessfulLogin(
       email: normalized,
       login_at: nowIso,
       login_type: loginTypeDb,
+      login_method:
+        profile.loginMethod || (profile.authProvider === "google" ? "Google" : "Email OTP"),
       device_type: context.deviceType,
       browser: context.browser,
       os: context.os,

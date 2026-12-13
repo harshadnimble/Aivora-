@@ -1,5 +1,7 @@
 export const SESSION_COOKIE = "codepalette_session";
 export const GOOGLE_STATE_COOKIE = "aivora_google_state";
+export const GOOGLE_NONCE_COOKIE = "aivora_google_nonce";
+export const GOOGLE_REDIRECT_COOKIE = "aivora_google_redirect";
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 export const SESSION_REFRESH_AGE_MS = 24 * 60 * 60 * 1000; // refresh after 24h
 

@@ -1,6 +1,8 @@
 export interface UserSession {
   id?: string;
   email: string;
+  name?: string | null;
+  avatarUrl?: string | null;
   role?: "user" | "admin";
   provider: "email-otp" | "google";
   signedInAt: string;
@@ -19,6 +21,8 @@ export function getUserSession(): UserSession | null {
       return {
         id: parsed.id,
         email: parsed.email,
+        name: parsed.name ?? null,
+        avatarUrl: parsed.avatarUrl ?? null,
         role: parsed.role,
         provider: parsed.provider ?? "email-otp",
         signedInAt: parsed.signedInAt ?? "",
@@ -50,6 +54,9 @@ export async function syncServerSession(): Promise<UserSession | null> {
         email: string;
         role: "user" | "admin";
         signedInAt: string;
+        name?: string | null;
+        avatarUrl?: string | null;
+        provider?: "email-otp" | "google";
       } | null;
     };
     const next: UserSession | null = data.user
@@ -57,7 +64,9 @@ export async function syncServerSession(): Promise<UserSession | null> {
           id: data.user.id,
           email: data.user.email,
           role: data.user.role,
-          provider: "email-otp",
+          name: data.user.name,
+          avatarUrl: data.user.avatarUrl,
+          provider: data.user.provider ?? "email-otp",
           signedInAt: data.user.signedInAt,
         }
       : null;

@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type { ParsedRequestContext } from "@/lib/deviceParser";
 import { isAdminEmail } from "@/lib/sessionToken";
-import type { DbLoginActivity, DbUser } from "@/lib/supabaseServer";
+import type { DbLoginActivity, DbUser, LoginProfile } from "@/lib/supabaseServer";
 
 export interface LocalOtpChallenge {
   id: string;
@@ -73,6 +73,7 @@ export async function localRecordSuccessfulLogin(
   email: string,
   context: ParsedRequestContext,
   emailVerified: boolean,
+  profile: LoginProfile = {},
 ): Promise<{
   user: DbUser;
   event: DbLoginActivity;
@@ -100,6 +101,10 @@ export async function localRecordSuccessfulLogin(
       user = {
         id: crypto.randomUUID(),
         email: normalized,
+        full_name: profile.fullName ?? null,
+        avatar_url: profile.avatarUrl ?? null,
+        google_id: profile.googleId ?? null,
+        auth_provider: profile.authProvider ?? "email-otp",
         email_verified: emailVerified,
         created_at: nowIso,
         last_login_at: nowIso,
@@ -110,6 +115,10 @@ export async function localRecordSuccessfulLogin(
       store.users.push(user);
     } else {
       existing.email_verified = existing.email_verified || emailVerified;
+      if (profile.fullName) existing.full_name = profile.fullName;
+      if (profile.avatarUrl) existing.avatar_url = profile.avatarUrl;
+      if (profile.googleId) existing.google_id = profile.googleId;
+      if (profile.authProvider) existing.auth_provider = profile.authProvider;
       existing.last_login_at = nowIso;
       existing.login_count = (existing.login_count || 0) + 1;
       existing.role = expectedRole;
@@ -122,6 +131,8 @@ export async function localRecordSuccessfulLogin(
       email: normalized,
       login_at: nowIso,
       login_type: isNew ? "new" : "returning",
+      login_method:
+        profile.loginMethod || (profile.authProvider === "google" ? "Google" : "Email OTP"),
       device_type: context.deviceType,
       browser: context.browser,
       os: context.os,
@@ -150,6 +161,19 @@ export async function localRecordSuccessfulLogin(
 export async function localGetUserById(userId: string): Promise<DbUser | null> {
   const store = await readStore();
   return store.users.find((u) => u.id === userId) ?? null;
+}
+
+export async function localUpdateAccountStatus(
+  userId: string,
+  accountStatus: "active" | "suspended",
+): Promise<DbUser | null> {
+  return withStoreLock(async (store) => {
+    const user = store.users.find((item) => item.id === userId);
+    if (!user) return { result: null };
+    if (user.role === "admin") throw new Error("Admin accounts cannot be disabled here.");
+    user.account_status = accountStatus;
+    return { result: { ...user }, save: true };
+  });
 }
 
 export async function localGetUserHistory(userId: string): Promise<{

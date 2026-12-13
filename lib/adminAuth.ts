@@ -10,7 +10,24 @@ import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabaseServer";
 
 export async function getServerSession(): Promise<VerifiedSession | null> {
   const token = cookies().get(SESSION_COOKIE)?.value;
-  return verifySessionToken(token);
+  const session = await verifySessionToken(token);
+  if (!session) return null;
+
+  if (!isSupabaseConfigured()) {
+    const user = await localGetUserById(session.userId);
+    return user?.account_status === "active" ? session : null;
+  }
+
+  try {
+    const { data: user, error } = await getSupabaseAdmin()
+      .from("users")
+      .select("account_status")
+      .eq("id", session.userId)
+      .maybeSingle<{ account_status: string }>();
+    return !error && user?.account_status === "active" ? session : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function requireAdminSession(): Promise<

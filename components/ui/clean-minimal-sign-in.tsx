@@ -136,7 +136,7 @@ const SignIn2 = ({ onSuccess }: SignIn2Props = {}) => {
     if (oauthErr) {
       const errorMessages: Record<string, string> = {
         google_not_configured:
-          "Enter your Gmail address below to sign in for free (or add Google OAuth credentials for 1-click Google redirect).",
+          "Google sign-in is not configured yet. Please contact the site administrator.",
         google_cancelled: "Gmail sign-in was cancelled.",
         google_invalid_state:
           "Gmail sign-in session expired. Please try again.",
@@ -293,7 +293,7 @@ const SignIn2 = ({ onSuccess }: SignIn2Props = {}) => {
     setError("");
     setNotice("");
     setGmailLoading(true);
-    window.location.href = "/api/auth/google";
+    window.location.href = `/api/auth/google?redirect=${encodeURIComponent(redirectPath)}`;
   }
 
   if (session) {
@@ -370,7 +370,7 @@ const SignIn2 = ({ onSuccess }: SignIn2Props = {}) => {
                 <GoogleIcon />
               )}
               <span>
-                {gmailLoading ? "Connecting to Gmail…" : "Open with Gmail"}
+                {gmailLoading ? "Connecting to Google…" : "Continue with Google"}
               </span>
             </button>
 

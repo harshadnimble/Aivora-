@@ -30,14 +30,14 @@ export async function GET() {
     supabase
       .from("users")
       .select(
-        "id, email, email_verified, created_at, last_login_at, login_count, account_status, role",
+        "id, email, full_name, avatar_url, google_id, auth_provider, email_verified, created_at, last_login_at, login_count, account_status, role",
       )
       .eq("id", session.userId)
       .maybeSingle<DbUser>(),
     supabase
       .from("login_activity")
       .select(
-        "id, user_id, email, login_at, login_type, device_type, browser, os, location, status",
+        "id, user_id, email, login_at, login_type, login_method, device_type, browser, os, location, status",
       )
       .eq("user_id", session.userId)
       .order("login_at", { ascending: false })

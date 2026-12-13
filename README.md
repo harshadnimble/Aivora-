@@ -56,6 +56,19 @@ lib/
 
 ## Notes
 
+### Google sign-in and account management
+
+Google OAuth uses the server-side authorization-code flow. Set `GOOGLE_CLIENT_ID`
+and `GOOGLE_CLIENT_SECRET` in the server environment, and register
+`https://your-domain.com/api/auth/google/callback` as an authorized redirect URI
+in Google Cloud Console. Keep the client secret server-only.
+
+For persistent production accounts, configure Supabase using the variables in
+`.env.local.example` and run migrations `001_codepalette_auth.sql` and
+`002_google_profiles_and_account_controls.sql` in order. Admin login alerts use
+the configured Resend or SMTP provider. Without these credentials, the app uses
+its local development store and cannot send email alerts.
+
 - Inherently non-text tools (image/logo/voice/etc.) produce the most useful
   *text* artifact — a detailed generation prompt, brief, or spec — so every tool
   does something real out of the box. Swap their `system` prompts (or wire an

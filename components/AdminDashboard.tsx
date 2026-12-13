@@ -29,6 +29,10 @@ interface AdminStats {
 interface AdminUserRow {
   id: string;
   email: string;
+  full_name?: string | null;
+  avatar_url?: string | null;
+  google_id?: string | null;
+  auth_provider?: "google" | "email-otp";
   email_verified: boolean;
   created_at: string;
   last_login_at: string | null;
@@ -43,6 +47,7 @@ interface AdminActivityRow {
   email: string;
   login_at: string;
   login_type: "new" | "returning";
+  login_method?: string;
   device_type: string;
   browser: string;
   os: string;
@@ -94,6 +99,7 @@ export default function AdminDashboard() {
   );
   const [page, setPage] = useState(1);
   const [selectedUserId, setSelectedUserId] = useState("");
+  const [updatingUserId, setUpdatingUserId] = useState("");
 
   const buildQueryString = useCallback(
     (includeUserId = true) => {
@@ -134,6 +140,29 @@ export default function AdminDashboard() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  async function setAccountStatus(user: AdminUserRow) {
+    const accountStatus = user.account_status === "active" ? "suspended" : "active";
+    setUpdatingUserId(user.id);
+    setError("");
+    try {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(user.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accountStatus }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error || "Could not update account status.");
+        return;
+      }
+      await load();
+    } catch {
+      setError("Network error updating account status.");
+    } finally {
+      setUpdatingUserId("");
+    }
+  }
 
   const totalPages = Math.max(
     1,
@@ -325,23 +354,24 @@ export default function AdminDashboard() {
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <table className="w-full min-w-[900px] text-left text-sm">
             <thead className="border-b border-[var(--border)] bg-[var(--paper)] text-xs uppercase tracking-wider text-[var(--faint)]">
               <tr>
-                <th className="px-5 py-3">User Email</th>
+                <th className="px-5 py-3">User</th>
                 <th className="px-4 py-3">User ID</th>
                 <th className="px-4 py-3">Registered</th>
                 <th className="px-4 py-3">Last Login</th>
                 <th className="px-4 py-3">Total Logins</th>
                 <th className="px-4 py-3">Status</th>
-                <th className="px-5 py-3 text-right">History</th>
+                <th className="px-4 py-3 text-right">History</th>
+                <th className="px-5 py-3 text-right">Account</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
               {(data?.users ?? []).length === 0 ? (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={8}
                     className="px-5 py-8 text-center text-[var(--muted)]"
                   >
                     {loading ? "Loading users…" : "No users found."}
@@ -351,12 +381,18 @@ export default function AdminDashboard() {
                 data?.users.map((u) => (
                   <tr key={u.id} className="hover:bg-black/[0.015]">
                     <td className="px-5 py-3.5 font-medium text-[var(--ink)]">
-                      {u.email}
-                      {u.role === "admin" && (
-                        <span className="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-700 ring-1 ring-emerald-200">
-                          Admin
+                      <div className="flex items-center gap-2.5">
+                        {u.avatar_url ? (
+                          <img src={u.avatar_url} alt="" referrerPolicy="no-referrer" className="h-8 w-8 rounded-full object-cover" />
+                        ) : (
+                          <span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--paper)] text-xs font-semibold text-[var(--muted)]">{(u.full_name || u.email).slice(0, 1).toUpperCase()}</span>
+                        )}
+                        <span>
+                          <span className="block">{u.full_name || u.email}</span>
+                          {u.full_name && <span className="block text-xs font-normal text-[var(--muted)]">{u.email}</span>}
+                          {u.role === "admin" && <span className="ml-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-700 ring-1 ring-emerald-200">Admin</span>}
                         </span>
-                      )}
+                      </div>
                     </td>
                     <td className="px-4 py-3.5 font-mono text-xs text-[var(--muted)]">
                       {u.id.slice(0, 8)}…
@@ -381,7 +417,7 @@ export default function AdminDashboard() {
                         {u.account_status}
                       </span>
                     </td>
-                    <td className="px-5 py-3.5 text-right">
+                    <td className="px-4 py-3.5 text-right">
                       <button
                         type="button"
                         onClick={() => setSelectedUserId(u.id)}
@@ -389,6 +425,13 @@ export default function AdminDashboard() {
                       >
                         View history
                       </button>
+                    </td>
+                    <td className="px-5 py-3.5 text-right">
+                      {u.role === "admin" ? <span className="text-xs text-[var(--faint)]">Protected</span> : (
+                        <button type="button" disabled={updatingUserId === u.id} onClick={() => void setAccountStatus(u)} className={`rounded-lg border px-2.5 py-1 text-xs font-medium disabled:opacity-50 ${u.account_status === "active" ? "border-rose-200 text-rose-700 hover:bg-rose-50" : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"}`}>
+                          {updatingUserId === u.id ? "Saving…" : u.account_status === "active" ? "Disable" : "Reactivate"}
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))
@@ -411,12 +454,13 @@ export default function AdminDashboard() {
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-left text-sm">
+          <table className="w-full min-w-[900px] text-left text-sm">
             <thead className="border-b border-[var(--border)] bg-[var(--paper)] text-xs uppercase tracking-wider text-[var(--faint)]">
               <tr>
                 <th className="px-5 py-3">User Email</th>
                 <th className="px-4 py-3">Date &amp; Time</th>
                 <th className="px-4 py-3">Type</th>
+                <th className="px-4 py-3">Method</th>
                 <th className="px-4 py-3">Device</th>
                 <th className="px-4 py-3">Browser</th>
                 <th className="px-4 py-3">OS</th>
@@ -428,7 +472,7 @@ export default function AdminDashboard() {
               {(data?.activity ?? []).length === 0 ? (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={9}
                     className="px-5 py-8 text-center text-[var(--muted)]"
                   >
                     {loading ? "Loading activity…" : "No login activity found."}
@@ -453,6 +497,9 @@ export default function AdminDashboard() {
                       >
                         {ev.login_type === "new" ? "New User" : "Returning"}
                       </span>
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-[var(--muted)]">
+                      {ev.login_method || "Email OTP"}
                     </td>
                     <td className="px-4 py-3.5 text-xs text-[var(--muted)]">
                       <span className="inline-flex items-center gap-1.5">
