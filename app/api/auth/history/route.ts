@@ -26,7 +26,7 @@ export async function GET() {
   }
 
   const supabase = getSupabaseAdmin();
-  const [{ data: user }, { data: activity }] = await Promise.all([
+  const [userRes, activityRes] = await Promise.all([
     supabase
       .from("users")
       .select(
@@ -45,8 +45,17 @@ export async function GET() {
       .returns<Omit<DbLoginActivity, "ip_address">[]>(),
   ]);
 
+  if (userRes.error || activityRes.error) {
+    const error = userRes.error || activityRes.error;
+    console.error("[CodePalette] Account history query failed:", error?.message);
+    return NextResponse.json(
+      { error: "Could not load your login records. Please try again later." },
+      { status: 500, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   return NextResponse.json(
-    { user: user ?? null, activity: activity ?? [] },
+    { user: userRes.data ?? null, activity: activityRes.data ?? [] },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

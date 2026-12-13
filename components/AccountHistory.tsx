@@ -29,16 +29,20 @@ export default function AccountHistory() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [activity, setActivity] = useState<LoginEvent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     fetch("/api/auth/history", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data) {
-          setUser(data.user ?? null);
-          setActivity(data.activity ?? []);
-        }
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Could not load login history.");
+        return data;
       })
+      .then((data) => {
+        setUser(data.user ?? null);
+        setActivity(data.activity ?? []);
+      })
+      .catch((err) => setLoadError(err instanceof Error ? err.message : "Could not load login history."))
       .finally(() => setLoading(false));
   }, []);
 
@@ -90,7 +94,7 @@ export default function AccountHistory() {
         <div className="divide-y divide-[var(--border)]">
           {activity.length === 0 ? (
             <p className="px-5 py-8 text-center text-sm text-[var(--muted)]">
-              {loading ? "Loading login history…" : "No recent logins recorded."}
+              {loading ? "Loading login history…" : loadError || "No recent logins recorded."}
             </p>
           ) : (
             activity.map((item) => (

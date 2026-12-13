@@ -139,6 +139,17 @@ export async function GET(req: Request) {
     activityQuery.returns<DbLoginActivity[]>(),
   ]);
 
+  const queryError = usersRes.error || activityRes.error ||
+    totalUsersRes.error || totalLoginsRes.error || newUsersTodayRes.error ||
+    returningEventsRes.error || activeAccountsRes.error;
+  if (queryError) {
+    console.error("[CodePalette] Admin overview query failed:", queryError.message);
+    return NextResponse.json(
+      { error: "Could not load login records. Check the database connection and schema." },
+      { status: 500, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   let selectedUser: DbUser | null = null;
   let selectedUserHistory: DbLoginActivity[] = [];
   if (userId) {
@@ -152,6 +163,14 @@ export async function GET(req: Request) {
         .limit(50)
         .returns<DbLoginActivity[]>(),
     ]);
+    const detailError = uRes.error || hRes.error;
+    if (detailError) {
+      console.error("[CodePalette] Admin user history query failed:", detailError.message);
+      return NextResponse.json(
+        { error: "Could not load this user's login history." },
+        { status: 500, headers: { "Cache-Control": "no-store" } },
+      );
+    }
     selectedUser = uRes.data ?? null;
     selectedUserHistory = hRes.data ?? [];
   }
