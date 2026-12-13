@@ -12,6 +12,7 @@ import {
   Gamepad2,
   CreditCard,
   LogIn,
+  ShieldCheck,
   UserCheck,
 } from "lucide-react";
 import { CATEGORIES } from "@/lib/tools";
@@ -43,11 +44,18 @@ function Brand() {
   );
 }
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+function NavLinks({
+  onNavigate,
+  userSession,
+}: {
+  onNavigate?: () => void;
+  userSession: UserSession | null;
+}) {
   const pathname = usePathname();
   const homeActive = pathname === "/";
   const pricingActive = pathname === "/pricing";
-  const loginActive = pathname === "/login";
+  const accountActive = pathname === "/account" || pathname === "/login";
+  const adminActive = pathname === "/admin";
 
   return (
     <nav className="flex flex-col gap-0.5">
@@ -78,17 +86,36 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
       </Link>
 
       <Link
-        href="/login"
+        href={userSession ? "/account" : "/login"}
         onClick={onNavigate}
         className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-          loginActive
+          accountActive
             ? "bg-[var(--ink)] text-[#fdfcfa]"
             : "text-[var(--muted)] hover:bg-black/[0.04] hover:text-[var(--ink)]"
         }`}
       >
-        <LogIn className="h-[18px] w-[18px]" strokeWidth={1.75} />
-        Sign in
+        {userSession ? (
+          <UserCheck className="h-[18px] w-[18px]" strokeWidth={1.75} />
+        ) : (
+          <LogIn className="h-[18px] w-[18px]" strokeWidth={1.75} />
+        )}
+        {userSession ? "Account" : "Sign in"}
       </Link>
+
+      {userSession?.role === "admin" && (
+        <Link
+          href="/admin"
+          onClick={onNavigate}
+          className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+            adminActive
+              ? "bg-[var(--ink)] text-[#fdfcfa]"
+              : "text-[var(--muted)] hover:bg-black/[0.04] hover:text-[var(--ink)]"
+          }`}
+        >
+          <ShieldCheck className="h-[18px] w-[18px]" strokeWidth={1.75} />
+          Admin Dashboard
+        </Link>
+      )}
 
       <a
         href="https://destroy.spritefusion.com/"
@@ -177,7 +204,7 @@ export default function Shell({
           <Brand />
         </div>
         <div className="mt-7 flex-1 overflow-y-auto pr-1">
-          <NavLinks />
+          <NavLinks userSession={userSession} />
         </div>
         {showApiKeyButton ? (
           <a
@@ -230,7 +257,10 @@ export default function Shell({
               </button>
             </div>
             <div className="mt-6 flex-1 overflow-y-auto pr-1">
-              <NavLinks onNavigate={() => setOpen(false)} />
+              <NavLinks
+                userSession={userSession}
+                onNavigate={() => setOpen(false)}
+              />
             </div>
           </aside>
         </div>
@@ -255,11 +285,11 @@ export default function Shell({
               <SearchBox />
             </div>
             <Link
-              href="/login"
+              href={userSession ? "/account" : "/login"}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--ink)] transition-colors hover:bg-black/[0.03] sm:px-3.5 sm:py-2 sm:text-sm"
               title={
                 userSession
-                  ? `Signed in as ${userSession.email} (click to switch user)`
+                  ? `Signed in as ${userSession.email}`
                   : "Sign in"
               }
             >

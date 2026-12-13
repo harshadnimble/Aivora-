@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
+import { extractRequestContext, maskEmail } from "@/lib/deviceParser";
 import {
-  OTP_COOKIE,
-  OTP_TTL_MS,
-  createOtpChallengeToken,
-  generateOtpCode,
+  isEmailDeliveryConfigured,
+  sendOtpVerificationEmail,
+} from "@/lib/emailService";
+import {
+  deleteOtpChallenge,
   isValidEmail,
+  issueOtpChallenge,
   normalizeEmail,
-  sendOtpEmail,
-} from "@/lib/otpAuth";
+} from "@/lib/otpService";
 
 export const runtime = "nodejs";
 
@@ -30,28 +32,72 @@ export async function POST(req: Request) {
     );
   }
 
-  const otp = generateOtpCode();
-  const challengeToken = createOtpChallengeToken(email, otp);
-
-  try {
-    await sendOtpEmail(email, otp);
-  } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Could not send verification email.";
-    const status = /not configured/i.test(message) ? 503 : 502;
-    return NextResponse.json({ error: message }, { status });
+  // When no email provider API key is configured, signal client to use free local sign-in.
+  if (!isEmailDeliveryConfigured()) {
+    return NextResponse.json(
+      {
+        ok: false,
+        emailConfigured: false,
+        email,
+        maskedEmail: maskEmail(email),
+      },
+      { status: 200, headers: { "Cache-Control": "no-store" } },
+    );
   }
 
-  const res = NextResponse.json(
-    { ok: true, email },
-    { headers: { "Cache-Control": "no-store" } },
-  );
-  res.cookies.set(OTP_COOKIE, challengeToken, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: Math.floor(OTP_TTL_MS / 1000),
-  });
-  return res;
+  const context = extractRequestContext(req);
+
+  try {
+    const issued = await issueOtpChallenge({
+      email,
+      ipAddress: context.ipAddress,
+    });
+
+    if (!issued.ok) {
+      return NextResponse.json(
+        {
+          error: issued.error,
+          ...(issued.retryAfterSeconds
+            ? { retryAfterSeconds: issued.retryAfterSeconds }
+            : {}),
+        },
+        {
+          status: issued.status,
+          headers: {
+            "Cache-Control": "no-store",
+            ...(issued.retryAfterSeconds
+              ? { "Retry-After": String(issued.retryAfterSeconds) }
+              : {}),
+          },
+        },
+      );
+    }
+
+    try {
+      await sendOtpVerificationEmail(email, issued.otp);
+    } catch (mailErr) {
+      await deleteOtpChallenge(issued.challengeId);
+      const message =
+        mailErr instanceof Error
+          ? mailErr.message
+          : "Could not deliver verification email.";
+      return NextResponse.json({ error: message }, { status: 502 });
+    }
+
+    return NextResponse.json(
+      {
+        ok: true,
+        emailConfigured: true,
+        email,
+        maskedEmail: maskEmail(email),
+        expiresInSeconds: 300,
+        cooldownSeconds: 60,
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Failed to start verification.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }

@@ -1,0 +1,575 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  Activity,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Monitor,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Smartphone,
+  Tablet,
+  UserCheck,
+  UserPlus,
+  Users,
+  X,
+} from "lucide-react";
+
+interface AdminStats {
+  totalUsers: number;
+  totalLogins: number;
+  newUsersToday: number;
+  returningUsers: number;
+  activeAccounts: number;
+}
+
+interface AdminUserRow {
+  id: string;
+  email: string;
+  email_verified: boolean;
+  created_at: string;
+  last_login_at: string | null;
+  login_count: number;
+  account_status: "active" | "suspended";
+  role: "user" | "admin";
+}
+
+interface AdminActivityRow {
+  id: string;
+  user_id: string;
+  email: string;
+  login_at: string;
+  login_type: "new" | "returning";
+  device_type: string;
+  browser: string;
+  os: string;
+  ip_address: string | null;
+  location: string | null;
+  status: "success" | "failed";
+}
+
+interface OverviewResponse {
+  stats: AdminStats;
+  users: AdminUserRow[];
+  usersTotal: number;
+  activity: AdminActivityRow[];
+  activityTotal: number;
+  page: number;
+  pageSize: number;
+  selectedUser: AdminUserRow | null;
+  selectedUserHistory: AdminActivityRow[];
+}
+
+function formatDateTime(iso: string | null): string {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function DeviceIcon({ type }: { type: string }) {
+  if (type === "Mobile") return <Smartphone className="h-3.5 w-3.5" />;
+  if (type === "Tablet") return <Tablet className="h-3.5 w-3.5" />;
+  return <Monitor className="h-3.5 w-3.5" />;
+}
+
+export default function AdminDashboard() {
+  const [data, setData] = useState<OverviewResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [search, setSearch] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [loginType, setLoginType] = useState<"all" | "new" | "returning">("all");
+  const [sort, setSort] = useState<"latest_login" | "created_at" | "login_count">(
+    "latest_login",
+  );
+  const [page, setPage] = useState(1);
+  const [selectedUserId, setSelectedUserId] = useState("");
+
+  const buildQueryString = useCallback(
+    (includeUserId = true) => {
+      const params = new URLSearchParams();
+      if (search.trim()) params.set("search", search.trim());
+      if (dateFrom) params.set("dateFrom", dateFrom);
+      if (dateTo) params.set("dateTo", dateTo);
+      if (loginType !== "all") params.set("loginType", loginType);
+      params.set("sort", sort);
+      params.set("page", String(page));
+      params.set("pageSize", "12");
+      if (includeUserId && selectedUserId) params.set("userId", selectedUserId);
+      return params.toString();
+    },
+    [search, dateFrom, dateTo, loginType, sort, page, selectedUserId],
+  );
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/admin/overview?${buildQueryString(true)}`, {
+        cache: "no-store",
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error || "Could not load admin dashboard.");
+        return;
+      }
+      setData(json as OverviewResponse);
+    } catch {
+      setError("Network error loading admin data.");
+    } finally {
+      setLoading(false);
+    }
+  }, [buildQueryString]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(
+      Math.max(data?.usersTotal ?? 0, data?.activityTotal ?? 0) /
+        (data?.pageSize || 12),
+    ),
+  );
+
+  return (
+    <div className="animate-fade-up space-y-8">
+      {/* Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="eyebrow mb-1 inline-flex items-center gap-1.5">
+            <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent)]" />
+            Administrator console
+          </p>
+          <h1 className="font-display text-3xl font-semibold tracking-tight">
+            Users &amp; Login Activity
+          </h1>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Restricted to authorized admin account{" "}
+            <span className="font-medium text-[var(--ink)]">
+              contact.codepalette@gmail.com
+            </span>
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => void load()}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-white px-3.5 py-2 text-sm font-medium text-[var(--ink)] transition hover:bg-black/[0.03] disabled:opacity-60"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+          <a
+            href={`/api/admin/export?${buildQueryString(false)}`}
+            className="btn-ink inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold"
+          >
+            <Download className="h-4 w-4" />
+            Export CSV
+          </a>
+        </div>
+      </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 ring-1 ring-rose-200"
+        >
+          {error}
+        </div>
+      )}
+
+      {/* Overview cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {[
+          {
+            label: "Registered users",
+            value: data?.stats.totalUsers ?? 0,
+            icon: Users,
+          },
+          {
+            label: "Successful logins",
+            value: data?.stats.totalLogins ?? 0,
+            icon: Activity,
+          },
+          {
+            label: "New users today",
+            value: data?.stats.newUsersToday ?? 0,
+            icon: UserPlus,
+          },
+          {
+            label: "Returning logins",
+            value: data?.stats.returningUsers ?? 0,
+            icon: UserCheck,
+          },
+          {
+            label: "Active accounts",
+            value: data?.stats.activeAccounts ?? 0,
+            icon: ShieldCheck,
+          },
+        ].map((card) => {
+          const Icon = card.icon;
+          return (
+            <div key={card.label} className="card p-4 sm:p-5">
+              <div className="flex items-center justify-between text-[var(--muted)]">
+                <span className="text-xs font-medium">{card.label}</span>
+                <Icon className="h-4 w-4 text-[var(--accent)]" />
+              </div>
+              <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[var(--ink)]">
+                {card.value}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Filters */}
+      <section className="card p-4 sm:p-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="relative lg:col-span-2">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--faint)]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search by user email…"
+              className="field w-full py-2 pl-9 pr-3 text-sm"
+            />
+          </div>
+
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => {
+              setDateFrom(e.target.value);
+              setPage(1);
+            }}
+            aria-label="Filter from date"
+            className="field px-3 py-2 text-sm"
+          />
+
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => {
+              setDateTo(e.target.value);
+              setPage(1);
+            }}
+            aria-label="Filter to date"
+            className="field px-3 py-2 text-sm"
+          />
+
+          <div className="flex gap-2">
+            <select
+              value={loginType}
+              onChange={(e) => {
+                setLoginType(e.target.value as "all" | "new" | "returning");
+                setPage(1);
+              }}
+              aria-label="Filter user type"
+              className="field w-full px-2.5 py-2 text-sm"
+            >
+              <option value="all">All types</option>
+              <option value="new">New users</option>
+              <option value="returning">Returning</option>
+            </select>
+
+            <select
+              value={sort}
+              onChange={(e) => {
+                setSort(
+                  e.target.value as
+                    | "latest_login"
+                    | "created_at"
+                    | "login_count",
+                );
+                setPage(1);
+              }}
+              aria-label="Sort users"
+              className="field w-full px-2.5 py-2 text-sm"
+            >
+              <option value="latest_login">Latest login</option>
+              <option value="created_at">Newest account</option>
+              <option value="login_count">Most logins</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      {/* Users Management Table */}
+      <section className="card overflow-hidden">
+        <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
+          <div>
+            <h2 className="font-display text-lg font-semibold">
+              User Management
+            </h2>
+            <p className="text-xs text-[var(--muted)]">
+              {data?.usersTotal ?? 0} matching accounts
+            </p>
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead className="border-b border-[var(--border)] bg-[var(--paper)] text-xs uppercase tracking-wider text-[var(--faint)]">
+              <tr>
+                <th className="px-5 py-3">User Email</th>
+                <th className="px-4 py-3">User ID</th>
+                <th className="px-4 py-3">Registered</th>
+                <th className="px-4 py-3">Last Login</th>
+                <th className="px-4 py-3">Total Logins</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-5 py-3 text-right">History</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border)]">
+              {(data?.users ?? []).length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="px-5 py-8 text-center text-[var(--muted)]"
+                  >
+                    {loading ? "Loading users…" : "No users found."}
+                  </td>
+                </tr>
+              ) : (
+                data?.users.map((u) => (
+                  <tr key={u.id} className="hover:bg-black/[0.015]">
+                    <td className="px-5 py-3.5 font-medium text-[var(--ink)]">
+                      {u.email}
+                      {u.role === "admin" && (
+                        <span className="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-700 ring-1 ring-emerald-200">
+                          Admin
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5 font-mono text-xs text-[var(--muted)]">
+                      {u.id.slice(0, 8)}…
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-[var(--muted)]">
+                      {formatDateTime(u.created_at)}
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-[var(--muted)]">
+                      {formatDateTime(u.last_login_at)}
+                    </td>
+                    <td className="px-4 py-3.5 tabular-nums font-medium">
+                      {u.login_count}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                          u.account_status === "active"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-rose-50 text-rose-700"
+                        }`}
+                      >
+                        {u.account_status}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3.5 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedUserId(u.id)}
+                        className="rounded-lg border border-[var(--border-strong)] px-2.5 py-1 text-xs font-medium text-[var(--ink)] hover:bg-black/[0.04]"
+                      >
+                        View history
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Login Activity Table */}
+      <section className="card overflow-hidden">
+        <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
+          <div>
+            <h2 className="font-display text-lg font-semibold">
+              Recent Login Activity
+            </h2>
+            <p className="text-xs text-[var(--muted)]">
+              {data?.activityTotal ?? 0} recorded login events
+            </p>
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[820px] text-left text-sm">
+            <thead className="border-b border-[var(--border)] bg-[var(--paper)] text-xs uppercase tracking-wider text-[var(--faint)]">
+              <tr>
+                <th className="px-5 py-3">User Email</th>
+                <th className="px-4 py-3">Date &amp; Time</th>
+                <th className="px-4 py-3">Type</th>
+                <th className="px-4 py-3">Device</th>
+                <th className="px-4 py-3">Browser</th>
+                <th className="px-4 py-3">OS</th>
+                <th className="px-4 py-3">Location</th>
+                <th className="px-5 py-3">Event ID</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border)]">
+              {(data?.activity ?? []).length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={8}
+                    className="px-5 py-8 text-center text-[var(--muted)]"
+                  >
+                    {loading ? "Loading activity…" : "No login activity found."}
+                  </td>
+                </tr>
+              ) : (
+                data?.activity.map((ev) => (
+                  <tr key={ev.id} className="hover:bg-black/[0.015]">
+                    <td className="px-5 py-3.5 font-medium text-[var(--ink)]">
+                      {ev.email}
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-[var(--muted)]">
+                      {formatDateTime(ev.login_at)}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                          ev.login_type === "new"
+                            ? "bg-sky-50 text-sky-700"
+                            : "bg-stone-100 text-stone-700"
+                        }`}
+                      >
+                        {ev.login_type === "new" ? "New User" : "Returning"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-[var(--muted)]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <DeviceIcon type={ev.device_type} />
+                        {ev.device_type}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-[var(--muted)]">
+                      {ev.browser}
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-[var(--muted)]">
+                      {ev.os}
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-[var(--muted)]">
+                      {ev.location || "Unavailable"}
+                    </td>
+                    <td className="px-5 py-3.5 font-mono text-xs text-[var(--muted)]">
+                      {ev.id.slice(0, 8)}…
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Pagination */}
+        <div className="flex items-center justify-between border-t border-[var(--border)] px-5 py-3 text-xs text-[var(--muted)]">
+          <span>
+            Page {page} of {totalPages}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={page <= 1 || loading}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] px-2.5 py-1.5 font-medium text-[var(--ink)] disabled:opacity-40"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              Prev
+            </button>
+            <button
+              type="button"
+              disabled={page >= totalPages || loading}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] px-2.5 py-1.5 font-medium text-[var(--ink)] disabled:opacity-40"
+            >
+              Next
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Individual User History Modal */}
+      {selectedUserId && data?.selectedUser && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/30 p-4 backdrop-blur-sm animate-fade-in"
+          onClick={() => setSelectedUserId("")}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="User login history"
+            className="card max-h-[85vh] w-full max-w-2xl overflow-y-auto p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <div>
+                <h3 className="font-display text-xl font-semibold">
+                  {data.selectedUser.email}
+                </h3>
+                <p className="mt-0.5 font-mono text-xs text-[var(--muted)]">
+                  ID: {data.selectedUser.id} · {data.selectedUser.login_count} logins
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedUserId("")}
+                aria-label="Close"
+                className="grid h-8 w-8 place-items-center rounded-lg text-[var(--muted)] hover:bg-black/5"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {data.selectedUserHistory.length === 0 ? (
+                <p className="py-6 text-center text-sm text-[var(--muted)]">
+                  No login events recorded for this user.
+                </p>
+              ) : (
+                data.selectedUserHistory.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--paper)] px-4 py-3 text-xs"
+                  >
+                    <div>
+                      <p className="font-medium text-[var(--ink)]">
+                        {formatDateTime(item.login_at)} ·{" "}
+                        {item.login_type === "new" ? "New User" : "Returning"}
+                      </p>
+                      <p className="text-[var(--muted)]">
+                        {item.device_type} · {item.browser} · {item.os} ·{" "}
+                        {item.location || "Unavailable"}
+                      </p>
+                    </div>
+                    <span className="font-mono text-[11px] text-[var(--faint)]">
+                      {item.id.slice(0, 8)}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

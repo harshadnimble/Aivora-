@@ -1,20 +1,56 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { OTP_COOKIE, SESSION_COOKIE, readSessionToken } from "@/lib/otpAuth";
+import {
+  SESSION_COOKIE,
+  SESSION_REFRESH_AGE_MS,
+  SESSION_TTL_MS,
+  signSessionToken,
+  verifySessionToken,
+} from "@/lib/sessionToken";
 
 export const runtime = "nodejs";
 
 export async function GET() {
   const token = cookies().get(SESSION_COOKIE)?.value;
-  const session = readSessionToken(token);
-  return NextResponse.json(
+  const session = await verifySessionToken(token);
+
+  if (!session) {
+    return NextResponse.json(
+      { user: null },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  const res = NextResponse.json(
     {
-      user: session
-        ? { email: session.email, signedInAt: session.signedInAt }
-        : null,
+      user: {
+        id: session.userId,
+        email: session.email,
+        role: session.role,
+        signedInAt: session.signedInAt,
+      },
     },
     { headers: { "Cache-Control": "no-store" } },
   );
+
+  // Sliding session refresh when session is older than 24h
+  if (Date.now() - session.issuedAt > SESSION_REFRESH_AGE_MS) {
+    const refreshed = await signSessionToken({
+      userId: session.userId,
+      email: session.email,
+      role: session.role,
+      signedInAt: session.signedInAt,
+    });
+    res.cookies.set(SESSION_COOKIE, refreshed.token, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: Math.floor(SESSION_TTL_MS / 1000),
+    });
+  }
+
+  return res;
 }
 
 export async function DELETE() {
@@ -23,6 +59,6 @@ export async function DELETE() {
     { headers: { "Cache-Control": "no-store" } },
   );
   res.cookies.delete(SESSION_COOKIE);
-  res.cookies.delete(OTP_COOKIE);
+  res.cookies.delete("aivora_google_state");
   return res;
 }

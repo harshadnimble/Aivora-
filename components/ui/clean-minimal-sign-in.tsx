@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -36,7 +37,14 @@ function AivoraMark() {
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id="aivora-grad" x1="2" y1="26" x2="26" y2="2" gradientUnits="userSpaceOnUse">
+          <linearGradient
+            id="aivora-grad"
+            x1="2"
+            y1="26"
+            x2="26"
+            y2="2"
+            gradientUnits="userSpaceOnUse"
+          >
             <stop offset="0%" stopColor="#ec4899" />
             <stop offset="50%" stopColor="#8b5cf6" />
             <stop offset="100%" stopColor="#38bdf8" />
@@ -86,25 +94,59 @@ function GoogleIcon() {
   );
 }
 
+function maskEmailClient(email: string): string {
+  const [local = "", domain = ""] = email.trim().split("@");
+  if (!domain) return email;
+  if (local.length <= 2) return `${local[0] ?? "*"}***@${domain}`;
+  return `${local.slice(0, 2)}${"*".repeat(Math.min(5, Math.max(2, local.length - 2)))}@${domain}`;
+}
+
 export interface SignIn2Props {
   onSuccess?: (session: UserSession) => void;
 }
 
 const SignIn2 = ({ onSuccess }: SignIn2Props = {}) => {
+  const router = useRouter();
   const emailInputRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<"email" | "otp">("email");
   const [email, setEmail] = useState("");
+  const [maskedEmail, setMaskedEmail] = useState("");
   const [otp, setOtp] = useState("");
+  const [cooldown, setCooldown] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [gmailLoading, setGmailLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showTerms, setShowTerms] = useState(false);
   const [session, setSession] = useState<UserSession | null>(null);
+  const [redirectPath, setRedirectPath] = useState("/");
 
   useEffect(() => {
     const sync = () => setSession(getUserSession());
     sync();
     void syncServerSession();
+
+    const params = new URLSearchParams(window.location.search);
+    const redirectParam = params.get("redirect");
+    if (redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//")) {
+      setRedirectPath(redirectParam);
+    }
+
+    const oauthErr = params.get("error");
+    if (oauthErr) {
+      const errorMessages: Record<string, string> = {
+        google_not_configured:
+          "Enter your Gmail address below to sign in for free (or add Google OAuth credentials for 1-click Google redirect).",
+        google_cancelled: "Gmail sign-in was cancelled.",
+        google_invalid_state:
+          "Gmail sign-in session expired. Please try again.",
+        google_unverified_email:
+          "Your Google account email must be verified to sign in.",
+        google_failed: "Could not complete Gmail sign-in. Please try again.",
+      };
+      setError(errorMessages[oauthErr] ?? "Gmail sign-in failed.");
+    }
+
     window.addEventListener(AUTH_EVENT, sync);
     window.addEventListener("storage", sync);
     return () => {
@@ -112,6 +154,12 @@ const SignIn2 = ({ onSuccess }: SignIn2Props = {}) => {
       window.removeEventListener("storage", sync);
     };
   }, []);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
 
   const validateEmail = (value: string) => {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
@@ -136,14 +184,46 @@ const SignIn2 = ({ onSuccess }: SignIn2Props = {}) => {
         body: JSON.stringify({ email: trimmedEmail }),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.ok && data.emailConfigured === false) {
+        const freeRes = await fetch("/api/auth/free-login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: trimmedEmail }),
+        });
+        const freeData = await freeRes.json().catch(() => ({}));
+        if (!freeRes.ok || !freeData.user) {
+          setError(freeData.error || "Could not complete free sign-in.");
+          return;
+        }
+        const nextSession: UserSession = {
+          id: freeData.user.id,
+          email: freeData.user.email,
+          role: freeData.user.role,
+          provider: "email-otp",
+          signedInAt: freeData.user.signedInAt,
+        };
+        setUserSession(nextSession);
+        setSession(nextSession);
+        onSuccess?.(nextSession);
+        router.push(redirectPath);
+        router.refresh();
+        return;
+      }
       if (!res.ok) {
+        if (typeof data.retryAfterSeconds === "number") {
+          setCooldown(data.retryAfterSeconds);
+        }
         setError(data.error || "Could not send verification code.");
         return;
       }
       setEmail(trimmedEmail);
+      setMaskedEmail(data.maskedEmail || maskEmailClient(trimmedEmail));
       setOtp("");
       setStep("otp");
-      setNotice(`A 6-digit OTP was sent to ${trimmedEmail}.`);
+      setCooldown(typeof data.cooldownSeconds === "number" ? data.cooldownSeconds : 60);
+      setNotice(
+        `A 6-digit OTP was sent to ${data.maskedEmail || maskEmailClient(trimmedEmail)}. It expires in 5 minutes.`,
+      );
     } catch {
       setError("Network error while sending OTP. Please try again.");
     } finally {
@@ -176,15 +256,18 @@ const SignIn2 = ({ onSuccess }: SignIn2Props = {}) => {
       }
 
       const nextSession: UserSession = {
+        id: data.user.id,
         email: data.user.email,
+        role: data.user.role,
         provider: "email-otp",
         signedInAt: data.user.signedInAt,
       };
       setUserSession(nextSession);
       setSession(nextSession);
       setOtp("");
-      setStep("email");
       onSuccess?.(nextSession);
+      router.push(redirectPath);
+      router.refresh();
     } catch {
       setError("Network error while verifying OTP. Please try again.");
     } finally {
@@ -197,7 +280,9 @@ const SignIn2 = ({ onSuccess }: SignIn2Props = {}) => {
     await signOutSession();
     setSession(null);
     setEmail("");
+    setMaskedEmail("");
     setOtp("");
+    setCooldown(0);
     setStep("email");
     setError("");
     setNotice("");
@@ -206,12 +291,9 @@ const SignIn2 = ({ onSuccess }: SignIn2Props = {}) => {
 
   function handleOpenWithGmail() {
     setError("");
-    if (email.trim() && validateEmail(email)) {
-      void sendOtp();
-      return;
-    }
-    setNotice("Enter your Gmail address below to receive your sign-in OTP.");
-    emailInputRef.current?.focus();
+    setNotice("");
+    setGmailLoading(true);
+    window.location.href = "/api/auth/google";
   }
 
   if (session) {
@@ -232,11 +314,19 @@ const SignIn2 = ({ onSuccess }: SignIn2Props = {}) => {
 
           <div className="flex flex-col gap-2.5">
             <Link
-              href="/"
+              href={redirectPath}
               className="w-full rounded-xl bg-gradient-to-b from-[#23284a] to-[#171b36] py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-110"
             >
               Go to workspace
             </Link>
+            {session.role === "admin" && (
+              <Link
+                href="/admin"
+                className="w-full rounded-xl border border-[#e0dbd1] bg-[#faf8f4] py-2.5 text-sm font-medium text-[#1c1a16] transition hover:bg-[#f2eee6]"
+              >
+                Open Admin Dashboard
+              </Link>
+            )}
             <button
               type="button"
               disabled={loading}
@@ -258,24 +348,30 @@ const SignIn2 = ({ onSuccess }: SignIn2Props = {}) => {
         <AivoraMark />
 
         <h1 className="text-center text-[26px] font-bold tracking-tight text-[#1c1a16]">
-          {step === "email" ? "Sign in to Aivora" : "Enter verification code"}
+          {step === "email" ? "Sign in to Aivora" : "Verify your email"}
         </h1>
         <p className="mt-1.5 text-center text-sm text-[#6b665f]">
           {step === "email"
             ? "Choose a way to sign in and access your account"
-            : `We sent a 6-digit OTP to ${email}`}
+            : `Enter the 6-digit OTP sent to ${maskedEmail || maskEmailClient(email)}`}
         </p>
 
         {step === "email" ? (
           <>
             <button
               type="button"
-              disabled={loading}
+              disabled={loading || gmailLoading}
               onClick={handleOpenWithGmail}
               className="mt-6 flex w-full items-center justify-center gap-2.5 rounded-xl border border-[#dcd7cd] bg-white px-4 py-2.5 text-sm font-medium text-[#1c1a16] shadow-[0_1px_2px_rgba(28,26,22,0.04)] transition hover:bg-[#faf8f4] disabled:opacity-60"
             >
-              <GoogleIcon />
-              <span>Open with Gmail</span>
+              {gmailLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <GoogleIcon />
+              )}
+              <span>
+                {gmailLoading ? "Connecting to Gmail…" : "Open with Gmail"}
+              </span>
             </button>
 
             <div className="my-5 flex items-center gap-3">
@@ -428,11 +524,11 @@ const SignIn2 = ({ onSuccess }: SignIn2Props = {}) => {
               </button>
               <button
                 type="button"
-                disabled={loading}
+                disabled={loading || cooldown > 0}
                 onClick={() => void sendOtp()}
-                className="font-medium hover:text-[#1c1a16] hover:underline"
+                className="font-medium hover:text-[#1c1a16] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Resend OTP
+                {cooldown > 0 ? `Resend OTP in ${cooldown}s` : "Resend OTP"}
               </button>
             </div>
           </form>
@@ -458,13 +554,13 @@ const SignIn2 = ({ onSuccess }: SignIn2Props = {}) => {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Terms of Service"
+            aria-label="Terms of Service & Privacy Notice"
             className="card max-h-[85vh] w-full max-w-md overflow-y-auto p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-display text-lg font-semibold text-[#1c1a16]">
-                Terms of Service
+                Terms &amp; Security Notice
               </h2>
               <button
                 type="button"
@@ -476,9 +572,11 @@ const SignIn2 = ({ onSuccess }: SignIn2Props = {}) => {
               </button>
             </div>
             <p className="text-sm leading-relaxed text-[#6b665f]">
-              By signing in to Aivora, you agree to use the tools responsibly and
-              verify your email via one-time passcode. Login notifications are
-              sent to the site administrator to keep accounts secure.
+              By signing in to CodePalette / Aivora, you agree to verify your
+              email with a single-use one-time passcode. For account security and
+              audit protection, we record login timestamps and basic device
+              metadata (device type, browser, OS, and approximate region) and
+              notify the administrator upon successful sign-in.
             </p>
           </div>
         </div>

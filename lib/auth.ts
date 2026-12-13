@@ -1,6 +1,8 @@
 export interface UserSession {
+  id?: string;
   email: string;
-  provider: "email-otp" | "email" | "google" | "facebook" | "apple";
+  role?: "user" | "admin";
+  provider: "email-otp" | "google";
   signedInAt: string;
 }
 
@@ -15,7 +17,9 @@ export function getUserSession(): UserSession | null {
     const parsed = JSON.parse(raw) as Partial<UserSession>;
     if (typeof parsed.email === "string" && parsed.email.trim()) {
       return {
+        id: parsed.id,
         email: parsed.email,
+        role: parsed.role,
         provider: parsed.provider ?? "email-otp",
         signedInAt: parsed.signedInAt ?? "",
       };
@@ -41,11 +45,18 @@ export async function syncServerSession(): Promise<UserSession | null> {
     const res = await fetch("/api/auth/session", { cache: "no-store" });
     if (!res.ok) return getUserSession();
     const data = (await res.json()) as {
-      user?: { email: string; signedInAt: string } | null;
+      user?: {
+        id: string;
+        email: string;
+        role: "user" | "admin";
+        signedInAt: string;
+      } | null;
     };
     const next: UserSession | null = data.user
       ? {
+          id: data.user.id,
           email: data.user.email,
+          role: data.user.role,
           provider: "email-otp",
           signedInAt: data.user.signedInAt,
         }
