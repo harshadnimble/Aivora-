@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Zap, ShieldCheck, Wand2 } from "lucide-react";
 import Explorer from "@/components/Explorer";
-import Pricing from "@/components/ui/pricing-7";
 import { resolveAiProvider } from "@/lib/aiProvider";
 import { TOOLS, CATEGORIES } from "@/lib/tools";
 import { categoryIcon } from "@/lib/icons";
@@ -44,7 +43,7 @@ export default function HomePage() {
             Try the email writer
           </Link>
           <Link
-            href="#pricing"
+            href="/pricing"
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--accent)]/25 bg-[var(--accent)]/10 px-5 py-2.5 text-sm font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent)]/15"
           >
             Subscribe
@@ -118,9 +117,6 @@ export default function HomePage() {
         <Explorer />
       </div>
 
-      <div id="pricing" className="mt-16 border-t border-[var(--border)] pt-14">
-        <Pricing />
-      </div>
     </div>
   );
 }

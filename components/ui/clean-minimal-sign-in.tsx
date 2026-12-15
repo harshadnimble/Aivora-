@@ -370,7 +370,7 @@ const SignIn2 = ({ onSuccess }: SignIn2Props = {}) => {
                 <GoogleIcon />
               )}
               <span>
-                {gmailLoading ? "Connecting to Google…" : "Continue with Google"}
+                {gmailLoading ? "Connecting to Google…" : "Continue with Gmail"}
               </span>
             </button>
 
