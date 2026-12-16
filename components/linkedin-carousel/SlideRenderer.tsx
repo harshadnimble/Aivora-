@@ -1,6 +1,6 @@
 import React from 'react';
 import { BookOpen, Check, TrendingUp, X } from 'lucide-react';
-import { BrandProfile, FontPairing, Slide, StudioTheme } from '../types';
+import { BrandProfile, FontPairing, Slide, StudioTheme } from './types';
 
 interface SlideRendererProps {
   slide: Slide;
@@ -11,7 +11,7 @@ interface SlideRendererProps {
   brand: BrandProfile;
   interactive?: boolean;
   exportId?: string;
-  onUpdateField?: <K extends keyof Slide>(field: K, value: Slide[K]) => void;
+  onUpdateField?: (field: keyof Slide, value: Slide[keyof Slide]) => void;
 }
 
 function getInitials(name: string): string {

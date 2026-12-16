@@ -276,6 +276,10 @@ export default function App() {
     );
   };
 
+  const updateActiveSlideField = (field: PropertyKey, value: unknown) => {
+    updateSlideField(safeActiveIndex, field as keyof Slide, value as never, true);
+  };
+
   const changeSlideType = (index: number, newType: SlideType) => {
     pushHistory();
     setSlides((prev) =>
@@ -1667,7 +1671,7 @@ export default function App() {
                   font={activeFont}
                   brand={brand}
                   interactive
-                  onUpdateField={(field, val) => updateSlideField(safeActiveIndex, field, val, true)}
+                  onUpdateField={updateActiveSlideField}
                 />
               )}
             </div>

@@ -76,8 +76,26 @@ export async function POST(req: NextRequest, context: RouteContext) {
       return saved ? json(saved, 201) : error("Article not found or already saved.", 404);
     }
     if (key === "watchlists") {
-      if (typeof data.name !== "string" || !Array.isArray(data.queryKeywords) || !data.queryKeywords.length) return error("Name and at least one keyword are required.");
-      return json(db.createWatchlist(uid, data), 201);
+      const name = typeof data.name === "string" ? data.name.trim().slice(0, 100) : "";
+      const queryKeywords = Array.isArray(data.queryKeywords)
+        ? data.queryKeywords
+            .filter((keyword: unknown): keyword is string => typeof keyword === "string")
+            .map((keyword: string) => keyword.trim().slice(0, 100))
+            .filter(Boolean)
+            .slice(0, 20)
+        : [];
+      if (!name || !queryKeywords.length) return error("Name and at least one keyword are required.");
+      const watchlistInput: { name: string; queryKeywords: string[]; industryIds?: string[]; alertThreshold?: number } = {
+        name,
+        queryKeywords,
+        ...(Array.isArray(data.industryIds)
+          ? { industryIds: data.industryIds.filter((id: unknown): id is string => typeof id === "string").slice(0, 20) }
+          : {}),
+        ...(typeof data.alertThreshold === "number" && Number.isFinite(data.alertThreshold)
+          ? { alertThreshold: Math.min(100, Math.max(0, data.alertThreshold)) }
+          : {}),
+      };
+      return json(db.createWatchlist(uid, watchlistInput), 201);
     }
     const summary = key.match(/^news\/([^/]+)\/summarize$/);
     if (summary) {
