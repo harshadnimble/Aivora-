@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 export async function PATCH(
   req: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   const auth = await requireAdminSession();
   if (!auth.ok) {
@@ -25,8 +25,9 @@ export async function PATCH(
   }
 
   try {
+    const { id } = await params;
     if (!isSupabaseConfigured()) {
-      const user = await localUpdateAccountStatus(params.id, body.accountStatus);
+      const user = await localUpdateAccountStatus(id, body.accountStatus);
       if (!user) return NextResponse.json({ error: "User not found." }, { status: 404 });
       return NextResponse.json({ user });
     }
@@ -35,7 +36,7 @@ export async function PATCH(
     const { data, error } = await supabase
       .from("users")
       .update({ account_status: body.accountStatus })
-      .eq("id", params.id)
+      .eq("id", id)
       .neq("role", "admin")
       .select("id, email, account_status")
       .maybeSingle();

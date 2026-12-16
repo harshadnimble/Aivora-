@@ -69,6 +69,16 @@ For persistent production accounts, configure Supabase using the variables in
 the configured Resend or SMTP provider. Without these credentials, the app uses
 its local development store and cannot send email alerts.
 
+### Cloudflare Workers deployment
+
+This Next.js application is configured for Cloudflare Workers through OpenNext.
+Use `npm run preview:cloudflare` to build and test locally. After authenticating
+Wrangler with `npx wrangler login`, deploy with `npm run deploy:cloudflare`.
+Configure production secrets and variables in the Worker before deployment,
+including the Google OAuth, Supabase, session, and email-provider values listed
+in `.env.local.example`. The Google redirect URI must use the deployed Worker
+domain and end with `/api/auth/google/callback`.
+
 - Inherently non-text tools (image/logo/voice/etc.) produce the most useful
   *text* artifact — a detailed generation prompt, brief, or spec — so every tool
   does something real out of the box. Swap their `system` prompts (or wire an

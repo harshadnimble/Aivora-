@@ -9,7 +9,7 @@ import {
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabaseServer";
 
 export async function getServerSession(): Promise<VerifiedSession | null> {
-  const token = cookies().get(SESSION_COOKIE)?.value;
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const session = await verifySessionToken(token);
   if (!session) return null;
 

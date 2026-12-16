@@ -302,3 +302,30 @@ input[type="range"].aivora-slider::-moz-range-thumb {
 @media (max-width: 900px) { .maker-layout { grid-template-columns: 1fr; }.maker-preview { position: static; }.maker-preview:not(.has-result) { order: -1; }.preview-empty-art { min-height: 140px; } }
 @media (max-width: 540px) { .presentation-heading { margin: 1.4rem auto 1.5rem; }.presentation-heading h2 { font-size: 2.25rem; }.presentation-heading p { font-size: 13px; }.maker-form { padding: 19px; }.maker-preview { padding: 15px; }.maker-layout { gap: 14px; }.maker-options { width: 100%; }.maker-choice { flex: 1; }.maker-optional { display: block; margin: 3px 0 0; } }
 @media (prefers-reduced-motion: reduce) { .maker-choice, .maker-upload { transition: none; } }
+
+/* VoxAI voice studio */
+.voxai-host { --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
+.voxai-host input[type='range'].vox-slider { -webkit-appearance:none; appearance:none; background:transparent; cursor:pointer; }
+.voxai-host input[type='range'].vox-slider::-webkit-slider-runnable-track { height:4px; border-radius:9999px; background:rgba(161,161,170,.25); }
+.voxai-host input[type='range'].vox-slider::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:14px; height:14px; border-radius:50%; background:#8065f5; border:2px solid #fff; margin-top:-5px; }
+.voxai-host input[type='range'].vox-slider:hover::-webkit-slider-thumb { background:#a78bfa; transform:scale(1.1); }
+.voxai-host input[type='range'].vox-slider:disabled { opacity:.45; cursor:not-allowed; }
+
+/* QR Code Studio canvas treatments */
+.bg-checkerboard {
+  background-color: #fff;
+  background-image: linear-gradient(45deg,#e2e8f0 25%,transparent 25%),linear-gradient(-45deg,#e2e8f0 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e2e8f0 75%),linear-gradient(-45deg,transparent 75%,#e2e8f0 75%);
+  background-size: 16px 16px;
+  background-position: 0 0,0 8px,8px -8px,-8px 0;
+}
+.bg-studio-grid { background-color:#f4f6f9; background-image:radial-gradient(#cbd5e1 1px,transparent 1px); background-size:20px 20px; }
+.studio-scroll::-webkit-scrollbar { width:6px; height:6px; }
+.studio-scroll::-webkit-scrollbar-track { background:transparent; }
+.studio-scroll::-webkit-scrollbar-thumb { background-color:#cbd5e1; border-radius:9999px; }
+.studio-scroll::-webkit-scrollbar-thumb:hover { background-color:#94a3b8; }
+.qr-studio-host { color:#0f172a; }
+@media print {
+  body.qr-print-mode * { visibility:hidden; }
+  body.qr-print-mode #qr-print-area, body.qr-print-mode #qr-print-area * { visibility:visible; }
+  body.qr-print-mode #qr-print-area { position:fixed; inset:0; display:flex!important; align-items:center; justify-content:center; background:#fff!important; padding:32px; }
+}

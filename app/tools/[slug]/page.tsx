@@ -13,6 +13,10 @@ import BackgroundRemovalToolRunner from "@/components/BackgroundRemovalToolRunne
 import FontPairingToolRunner from "@/components/FontPairingToolRunner";
 import PresentationRunner from "@/components/PresentationRunner";
 import TailwindShadeGeneratorRunner from "@/components/tools/tailwind-shade-generator/TailwindShadeGeneratorRunner";
+import QRStudioRunner from "@/components/qr-studio/QRStudioRunner";
+import VoxAIRunner from "@/components/voxai/VoxAIRunner";
+import LinkedInCarouselRunner from "@/components/linkedin-carousel/LinkedInCarouselRunner";
+import TrendRadarRunner from "@/components/trendradar/TrendRadarRunner";
 import JsonLd from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
 
@@ -20,8 +24,9 @@ export function generateStaticParams() {
   return TOOLS.map((t) => ({ slug: t.slug }));
 }
 
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
-  const tool = getTool(params.slug);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const tool = getTool(slug);
   if (!tool) return { title: "Tool not found" };
   const url = `${SITE.url}/tools/${tool.slug}`;
   const description = tool.isFontPairingTool
@@ -45,8 +50,9 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   };
 }
 
-export default function ToolPage({ params }: { params: { slug: string } }) {
-  const tool = getTool(params.slug);
+export default async function ToolPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const tool = getTool(slug);
   if (!tool) notFound();
 
   const cat = getCategory(tool.category)!;
@@ -141,8 +147,16 @@ export default function ToolPage({ params }: { params: { slug: string } }) {
 
       {tool.slug === "ai-presentation-generator" ? (
         <PresentationRunner />
+      ) : tool.isTrendRadarTool ? (
+        <TrendRadarRunner />
+      ) : tool.isLinkedInCarouselTool ? (
+        <LinkedInCarouselRunner />
       ) : tool.slug === "tailwind-shade-generator" ? (
         <TailwindShadeGeneratorRunner />
+      ) : tool.isQRStudioTool ? (
+        <QRStudioRunner />
+      ) : tool.isVoxAITool ? (
+        <VoxAIRunner />
       ) : tool.isFontPairingTool ? (
         <FontPairingToolRunner />
       ) : tool.isBackgroundRemovalTool ? (

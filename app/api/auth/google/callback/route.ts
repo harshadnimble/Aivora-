@@ -106,6 +106,7 @@ export async function GET(req: Request) {
   const oauthError = url.searchParams.get("error");
   const code = url.searchParams.get("code") ?? "";
   const state = url.searchParams.get("state") ?? "";
+  const cookieStore = await cookies();
 
   const redirectError = (codeName: string) => {
     const res = NextResponse.redirect(
@@ -121,8 +122,8 @@ export async function GET(req: Request) {
     );
   }
 
-  const storedState = cookies().get(GOOGLE_STATE_COOKIE)?.value ?? "";
-  const storedNonce = cookies().get(GOOGLE_NONCE_COOKIE)?.value ?? "";
+  const storedState = cookieStore.get(GOOGLE_STATE_COOKIE)?.value ?? "";
+  const storedNonce = cookieStore.get(GOOGLE_NONCE_COOKIE)?.value ?? "";
   if (!code || !storedNonce || !safeEqual(state, storedState)) {
     return redirectError("google_invalid_state");
   }
@@ -236,7 +237,7 @@ export async function GET(req: Request) {
 
     let redirectPath = "/";
     try {
-      const storedRedirect = cookies().get(GOOGLE_REDIRECT_COOKIE)?.value;
+      const storedRedirect = cookieStore.get(GOOGLE_REDIRECT_COOKIE)?.value;
       const decoded = storedRedirect ? decodeURIComponent(storedRedirect) : "/";
       if (decoded.startsWith("/") && !decoded.startsWith("//")) {
         redirectPath = decoded;

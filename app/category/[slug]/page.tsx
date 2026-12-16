@@ -11,8 +11,9 @@ export function generateStaticParams() {
   return CATEGORIES.map((c) => ({ slug: c.id }));
 }
 
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
-  const cat = getCategory(params.slug);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const cat = getCategory(slug);
   if (!cat) return { title: "Category not found" };
   const count = toolsByCategory(cat.id).length;
   const description = `${count} free AI ${cat.name.toLowerCase()} tools on ${SITE.name}. ${cat.blurb}`;
@@ -30,8 +31,9 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   };
 }
 
-export default function CategoryPage({ params }: { params: { slug: string } }) {
-  const cat = getCategory(params.slug);
+export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const cat = getCategory(slug);
   if (!cat) notFound();
 
   const tools = toolsByCategory(cat.id);

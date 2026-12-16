@@ -51,6 +51,14 @@ export interface Tool {
   isBackgroundRemovalTool?: boolean;
   /** if true, renders the interactive font pairing studio */
   isFontPairingTool?: boolean;
+  /** if true, renders the QR code design studio */
+  isQRStudioTool?: boolean;
+  /** if true, renders the VoxAI voice studio */
+  isVoxAITool?: boolean;
+  /** renders the LinkedIn carousel design studio */
+  isLinkedInCarouselTool?: boolean;
+  /** renders the TrendRadar AI news and trend dashboard */
+  isTrendRadarTool?: boolean;
 }
 
 export const CATEGORIES: Category[] = [
@@ -594,6 +602,17 @@ export const TOOLS: Tool[] = [
     system:
       "You write engaging LinkedIn posts: a hook first line, short punchy paragraphs with line breaks, a takeaway, and a question to spark comments. Professional, not corporate.",
   },
+  {
+    slug: "linkedin-carousel-generator",
+    category: "social-content",
+    name: "LinkedIn Carousel Generator",
+    blurb: "Turn ideas and posts into polished, editable LinkedIn carousel slides.",
+    isLinkedInCarouselTool: true,
+    isNew: true,
+    fields: [],
+    instruction: "Create an editable LinkedIn carousel.",
+    system: "",
+  },
 
   // ===================== DESIGN =====================
   {
@@ -734,6 +753,28 @@ export const TOOLS: Tool[] = [
     instruction: "Create logo concepts for the brand below.",
     system:
       "You are a logo designer. Give 3 distinct logo directions (concept, type style, color, symbol idea), then a simple starter SVG wordmark/monogram in a fenced block.",
+  },
+  {
+    slug: "qr-code-studio",
+    category: "design",
+    name: "QR Code Studio",
+    blurb: "Create branded QR codes for links, Wi-Fi, contact cards, and more.",
+    isNew: true,
+    isQRStudioTool: true,
+    fields: [],
+    instruction: "Create and customize a QR code.",
+    system: "",
+  },
+  {
+    slug: "voxai-voice-studio",
+    category: "ai-service",
+    name: "VoxAI Voice Studio",
+    blurb: "Create expressive voiceovers, preview voices, and manage your audio library.",
+    isNew: true,
+    isVoxAITool: true,
+    fields: [],
+    instruction: "Create and customize a voiceover.",
+    system: "",
   },
   {
     slug: "font-pairing-tool",
@@ -1159,6 +1200,17 @@ export const TOOLS: Tool[] = [
     instruction: "Analyze competitors for the business below.",
     system:
       "You are a market analyst. Produce a comparison of strengths/weaknesses, positioning gaps, and 3-5 concrete opportunities to differentiate. Note where assumptions are made.",
+  },
+  {
+    slug: "trendradar-ai",
+    category: "business-tools",
+    name: "TrendRadar AI",
+    blurb: "Track industry news, emerging trends, and business opportunities across India and global markets.",
+    isTrendRadarTool: true,
+    isNew: true,
+    fields: [],
+    instruction: "Explore current industry news and trends.",
+    system: "",
   },
   {
     slug: "sop-writer",
