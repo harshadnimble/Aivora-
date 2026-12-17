@@ -190,7 +190,7 @@ export default function Shell({
 
   if (pathname === "/login") {
     return (
-      <main className="mx-auto flex min-h-screen w-full max-w-[1220px] items-center justify-center px-4 py-8">
+      <main className="login-shell flex min-h-screen w-full items-stretch justify-center">
         {children}
       </main>
     );

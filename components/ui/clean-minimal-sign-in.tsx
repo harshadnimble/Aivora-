@@ -298,8 +298,10 @@ const SignIn2 = ({ onSuccess }: SignIn2Props = {}) => {
 
   if (session) {
     return (
-      <div className="flex w-full items-center justify-center">
-        <div className="w-full max-w-[420px] rounded-3xl border border-[#ece8e0] bg-white p-7 text-center text-[#1c1a16] shadow-[0_14px_40px_-16px_rgba(28,26,22,0.12)] sm:p-9">
+      <div className="aivora-signin">
+        <div className="signin-glow" aria-hidden="true" />
+        <div className="signin-key" aria-hidden="true"><span>✦</span></div>
+        <div className="signin-panel signin-panel-success">
           <AivoraMark />
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
             <CheckCircle2 className="h-6 w-6" />
@@ -343,8 +345,10 @@ const SignIn2 = ({ onSuccess }: SignIn2Props = {}) => {
   }
 
   return (
-    <div className="flex w-full items-center justify-center">
-      <div className="w-full max-w-[420px] rounded-3xl border border-[#ece8e0] bg-white p-7 text-[#1c1a16] shadow-[0_14px_40px_-16px_rgba(28,26,22,0.12)] sm:p-9">
+    <div className="aivora-signin">
+      <div className="signin-glow" aria-hidden="true" />
+      <div className="signin-key" aria-hidden="true"><span>✦</span></div>
+      <div className="signin-panel">
         <AivoraMark />
 
         <h1 className="text-center text-[26px] font-bold tracking-tight text-[#1c1a16]">
